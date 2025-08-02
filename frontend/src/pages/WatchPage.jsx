@@ -3,11 +3,14 @@ import { Link, useParams } from "react-router-dom";
 import { useContentStore } from "../store/content";
 import axios from "axios";
 import Navbar from "../components/Navbar";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Star } from "lucide-react";
 import ReactPlayer from "react-player";
 import { ORIGINAL_IMG_BASE_URL, SMALL_IMG_BASE_URL } from "../utils/constants";
 import { formatReleaseDate } from "../utils/dateFunction";
 import WatchPageSkeleton from "../components/skeletons/WatchPageSkeleton";
+import GenreRatingForm from "../components/GenreRatingForm";
+import MovieRatings from "../components/MovieRatings";
+import toast, { Toaster } from "react-hot-toast";
 
 const WatchPage = () => {
 	const { id } = useParams();
@@ -16,6 +19,8 @@ const WatchPage = () => {
 	const [loading, setLoading] = useState(true);
 	const [content, setContent] = useState({});
 	const [similarContent, setSimilarContent] = useState([]);
+	const [showRatingForm, setShowRatingForm] = useState(false);
+	const [ratingsKey, setRatingsKey] = useState(0);
 	const { contentType } = useContentStore();
 
 	const sliderRef = useRef(null);
@@ -79,6 +84,18 @@ const WatchPage = () => {
 	};
 	const scrollRight = () => {
 		if (sliderRef.current) sliderRef.current.scrollBy({ left: sliderRef.current.offsetWidth, behavior: "smooth" });
+	};
+
+	const handleRateMovie = () => {
+		if (contentType === 'movie' && content?.genres) {
+			setShowRatingForm(true);
+		} else {
+			toast.error("Rating is only available for movies");
+		}
+	};
+
+	const handleRatingSubmitSuccess = () => {
+		setRatingsKey(prev => prev + 1); 
 	};
 
 	if (loading)
@@ -153,7 +170,7 @@ const WatchPage = () => {
 					)}
 				</div>
 
-				{/* movie details */}
+				
 				<div
 					className='flex flex-col md:flex-row items-center justify-between gap-20 
 				max-w-6xl mx-auto'
@@ -170,6 +187,18 @@ const WatchPage = () => {
 							)}{" "}
 						</p>
 						<p className='mt-4 text-lg'>{content?.overview}</p>
+
+						
+						{contentType === 'movie' && content?.genres && (
+							<button
+								onClick={handleRateMovie}
+								className="mt-6 flex items-center gap-2 bg-red-600 hover:bg-red-700 
+									text-white px-6 py-3 rounded-md transition-colors font-medium"
+							>
+								<Star size={20} />
+								Rate This Movie
+							</button>
+						)}
 					</div>
 					<img
 						src={ORIGINAL_IMG_BASE_URL + content?.poster_path}
@@ -177,6 +206,13 @@ const WatchPage = () => {
 						className='max-h-[600px] rounded-md'
 					/>
 				</div>
+
+				
+				{contentType === 'movie' && (
+					<div className="mt-12 max-w-5xl mx-auto">
+						<MovieRatings key={ratingsKey} movieId={id} />
+					</div>
+				)}
 
 				{similarContent.length > 0 && (
 					<div className='mt-12 max-w-5xl mx-auto relative'>
@@ -213,6 +249,20 @@ const WatchPage = () => {
 					</div>
 				)}
 			</div>
+
+			
+			{showRatingForm && contentType === 'movie' && content?.genres && (
+				<GenreRatingForm
+					movieId={id}
+					movieTitle={content?.title || content?.name}
+					genres={content.genres}
+					onClose={() => setShowRatingForm(false)}
+					onSubmitSuccess={handleRatingSubmitSuccess}
+				/>
+			)}
+
+			
+			<Toaster position="top-right" />
 		</div>
 	);
 };
